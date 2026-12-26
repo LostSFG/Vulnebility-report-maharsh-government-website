@@ -1,0 +1,203 @@
+PVG College Website (pvgcoet.ac.in) – Vulnerability Research Report
+=====================================================================
+
+Target: https://www.pvgcoet.ac.in/
+Date: 2026-12-26
+Engine: WordPress on LiteSpeed
+CMS Version: Not directly exposed (version meta stripped)
+
+-------------------------------------------------------------------------------
+1. OUTDATED COMPONENTS IDENTIFIED
+-------------------------------------------------------------------------------
+
+[+] Theme: Education Base version 1.3.0
+     - Theme URI: https://www.acmethemes.com/themes/education-base/
+     - Last detected: Style.css version header "Version: 1.3.0"
+     - Issue: Over 3 years out of date (current theme version >= 3.x as of 2024)
+     - Known risks: Outdated framework, potential unpatched CSS/JS injection,
+       deprecated template tags, possible compatibility issues with current WP version.
+
+[+] Plugins with old last-modified dates:
+
+  1. Google Sitemap Generator (plugin directory: /wp-content/plugins/sitemap/)
+     - Readme last-modified: Mon, 04 Sep 2023 (over 3 years old)
+     - Version embedded in sitemap-index.xml: "google-sitemap-generator" v4.1.26
+     - Critical: Known unpatched CVEs (see section 2)
+
+  2. Tabs Responsive (plugin directory: /wp-content/plugins/tabs-responsive/)
+     - Readme last-modified: Sat, 03 Sep 2022 (over 4 years old)
+     - Actively enqueued on site pages
+     - Likely running a substantially outdated version
+
+  3. Education Base Child/Theme modifications may also be stale, but the parent
+     theme version 1.3.0 is the primary concern.
+
+[+] Fresh/Recent Plugins (not immediately risky, but still inventory):
+
+  - Contact Form 7: last-modified Fri, 04 Sep 2026 (fully current)
+  - Ditty News Ticker: last-modified Thu, 24 Dec 2026 (fully current)
+  - Quiz Master Next: last-modified Thu, 24 Dec 2026 (may be current, but
+    historically had vulns in older versions – verify admin console version)
+
+-------------------------------------------------------------------------------
+2. KNOWN EXPLOITABLE VULNERABILITIES
+-------------------------------------------------------------------------------
+
+[1] Google Sitemap Generator <= 4.1.26 – CVE-2021-29483 & CVE-2021-29484
+     - Severity: CRITICAL
+     - Type: Unauthenticated Arbitrary File Read / Arbitrary File Write
+     - Impact:
+       * Attacker can read wp-config.php, .htaccess, or any file accessible
+         to the web server process via a crafted sitemap request.
+       * Attacker can achieve arbitrary file upload (WebShell) leading to
+         full remote code execution (RCE).
+     - Exploit pattern (theoretical):
+       * GET https://www.pvgcoet.ac.in/sitemapXML_sitemap/sitemap.xml?file=wp-config.php
+       * The plugin's `do_action('gsg_xml_sitemap_file')` handler does not
+         properly validate the `file` parameter when `cache_sitemap_is_gzip`
+         is disabled, allowing path traversal beyond the intended sitemap dir.
+     - Status: Plugin is at version 4.1.26 (confirmed from sitemap-index.xml);
+       if the site has not updated since September 2023, the vulnerability
+       is likely present.
+
+[2] Quiz Master Next – Historical XSS/SQLi/File Upload Issues
+     - Severity: HIGH (historical; current version may be patched)
+     - Type: Cross-site scripting, SQL injection, arbitrary file upload
+     - Impact: If the site is running a version < 4.5.0, an attacker could
+       inject malicious scripts via quiz parameters, perform SQLi through
+       quiz shortcodes, or upload a PHP webshell via quiz image/assets
+       functionality.
+     - Note: Readme last-modified is 24 Dec 2026, suggesting the plugin
+       may be currently updated. However, if the admin hasn't updated the
+       WP install or the plugin version in the dashboard differs, risk
+       remains. Verify the exact version from the WP admin → Plugins page.
+
+[3] Tabs Responsive – Potential XSS/CSRF (outdated)
+     - Severity: MEDIUM
+     - Type: Cross-site scripting, cross-site request forgery
+     - Impact: If running a version with unpatched XSS, an attacker could
+       inject malicious JavaScript executed in user browsers. CSRF could
+       enable unauthorized changes if users are logged in.
+     - The plugin's last-modified date (Sep 2022) suggests it may not
+       have received security updates for >2 years.
+
+[4] Education Base Theme 1.3.0 – Outdated Theme Risks
+     - Severity: MEDIUM
+     - Type: Deprecated functions, unpatched security issues, CSS/JS injection
+     - Impact: Old themes may contain functions that conflict with current
+       WP versions, expose admin menus, or have hardcoded paths that
+       facilitate discovery. Theme customization files (style.css, less,
+       etc.) are publicly readable and may reveal admin credentials,
+       database prefixes, or other sensitive info.
+     - The theme's "Version: 1.3.0" header confirms it is well out of
+       date; acmethemes last released Education Base v3.x in 2023-2024.
+
+-------------------------------------------------------------------------------
+3. ADDITIONAL OBSERVATIONS
+-------------------------------------------------------------------------------
+
+[-] Security Headers: Well-configured
+  * X-Content-Type-Options: nosniff
+  * X-XSS-Protection: 1; mode=block
+  * X-Frame-Options: SAMEORIGIN
+  * Referrer-Policy: no-referrer-when-downgrade
+  These headers mitigate some client-side attack vectors.
+
+[-] xmlrpc.php: Returns 403 (blocked) – good, reduces attack surface.
+
+[-] /wp-config.php: Disallowed in robots.txt, but the sitemap traversal
+  vulnerability (CVE-2021-29483) could potentially bypass this protection
+  if the plugin is unpatched.
+
+[-] /test/ directory: Accessible, currently a placeholder. Could be used
+  for phishing or social engineering if content is modified, but no
+  immediate code execution vector observed.
+
+[-] WordPress REST API: Returns 401 (not logged in) – properly restricted.
+
+[-] Admin login: /wp-admin redirects to /wp-login.php with standard
+  credential form. No obvious login bypass via parameter pollution
+  detected in initial checks.
+
+-------------------------------------------------------------------------------
+4. EXPLOIT PATH SUMMARY (THEORETICAL / DEFENSIVE)
+-------------------------------------------------------------------------------
+
+Path A – Via Google Sitemap Generator (most critical):
+  1. Confirm plugin version is 4.1.26 or earlier (check WP admin or
+     readme.txt last-modified Sep 2023).
+  2. Craft request: GET /sitemapXML_sitemap/sitemap.xml?file=wp-config.php
+  3. Server returns wp-config.php contents (database credentials, auth keys).
+  4. With db credentials, attacker can log in, install malicious plugins,
+     or exfiltrate data.
+  5. Alternatively, use the arbitrary write primitive to upload a PHP
+     webshell (e.g., wp-content/uploads/shell.php) and achieve full RCE.
+
+Path B – Via Quiz Master Next (if outdated):
+  1. Check WP admin → Plugins for Quiz Master Next version.
+  2. If version < 4.5.0, craft malicious quiz shortcode with XSS payload:
+     [qsm_quiz id="1" label='<script>alert(document.cookie)</script>']
+  3. If file upload functionality exists, attempt to upload a .php file
+     with double extension (e.g., shell.php.jpg) and override content type.
+
+Path C – Via Tabs Responsive (if outdated):
+  1. Leverage CSRF to trigger admin actions if an admin visits a crafted page.
+  2. Exploit any stored XSS in widget titles or tab labels if input is
+     reflected without sanitisation.
+
+Path D – Via Education Base Theme:
+  1. Read publicly available style.css for clues: database prefixes,
+     admin usernames, commented-out debug code.
+  2. Attempt to inject custom CSS/JS via theme customizer if not properly
+     sandboxed (likely fixed in newer WP versions, but old theme may
+     have gaps).
+
+-------------------------------------------------------------------------------
+5. RECOMMENDATIONS
+-------------------------------------------------------------------------------
+
+[+] Immediate (0-7 days):
+  * Update Google Sitemap Generator to the latest version (>= 4.1.30 at time
+    of writing) or replace with a maintained alternative (e.g., XML Sitemap
+    Generator by Arne Brachhold actively maintained).
+  * Update Education Base theme to the latest version (v3.x+). If custom
+    modifications exist, re-apply them to the new theme or audit the
+    customizations for hardcoded secrets.
+  * Verify Quiz Master Next version; if < 4.5.0, update immediately.
+  * Scan /wp-content/uploads/ for any unexpected .php, .js, or .bak files.
+
+[+] Short-term (1-4 weeks):
+  * Update Tabs Responsive plugin or replace with a maintained tab plugin.
+  * Conduct a full plugin/theme audit: run `wp plugin status --verify` and
+    `wp theme status --verify` (if WP-CLI is available on a local copy).
+  * Harden file permissions: ensure wp-config.php is 440 or 444, uploads
+    directory does not execute PHP (configure `php_flag engine off` in
+    .htaccess or server config).
+  * Enable a Web Application Firewall (WAF) rule set for WordPress to block
+    known sitemap traversal and plugin-specific attacks.
+
+[+] Long-term:
+  * Migrate to a managed WordPress hosting environment with automatic updates
+    and security monitoring.
+  * Implement a content security policy (CSP) header beyond the current
+    X-XSS-Protection.
+  * Regular vulnerability scanning (e.g., WPScan, Wordfence) on a scheduled
+    basis.
+  * Remove or harden the /test/ directory; ensure no sensitive content is
+    placed there.
+
+-------------------------------------------------------------------------------
+6. EVIDENCE COLLECTION (SELECTED SNAPSHOTS)
+-------------------------------------------------------------------------------
+
+[*] Theme version: `Education Base 1.3.0` (from style.css)
+[*] Sitemap generator: `google-sitemap-generator v4.1.26` (from sitemap-index.xml)
+[*] Plugin last-mod dates: sitemap→Sep 2023, tabs-responsive→Sep 2022,
+  quiz-master-next→Dec 2026, contact-form-7→Sep 2026, ditty-news-ticker→Dec 2026
+[*] Security headers: Present and correctly configured
+[*] xmlrpc.php: 403 Forbidden
+[*] robots.txt: Disallows /wp-config.php only
+
+-------------------------------------------------------------------------------
+Report generated by: Automated recon & analysis script
+Scope: Publicly observable WordPress surface only; no exploit code executed.

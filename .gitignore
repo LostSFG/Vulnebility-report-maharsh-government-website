@@ -1,0 +1,22 @@
+# Git ignore
+*.pyc
+__pycache__/
+*.log
+.DS_Store
+node_modules/
+.env
+.env.local
+*.pem
+*.key
+*.crt
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.html
+# Keep evidence files but exclude large binary artifacts
+!recon/
+!pocs/
+!tools/
+!reports/
+!README.md

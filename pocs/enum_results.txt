@@ -1,0 +1,3 @@
+=== 2. USER ENUMERATION CHECK (diff flash messages) ===
+definitelynotreal92747@nowhere.example -> ['The captcha field is required.']
+admin@punepolice.gov.in -> ['The captcha field is required.']

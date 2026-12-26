@@ -13,7 +13,6 @@ pune-police-security-research/
 ├── reports/           # Vulnerability research reports
 │   ├── 01_pune_police_report.md           # Pune Police website — offensive security engagement report
 │   ├── 02_pune_cybercrime_report.md       # Pune City Police / Cybercrime web assets — vuln assessment
-│   ├── 03_pvgcoet_vuln_report.txt         # PVG College website — WordPress vuln research
 │   ├── 04_session_summary.txt             # Session summary (tools, methods, findings)
 │   ├── 05_spa_findings.md                 # React SPA static analysis (punepolice.gov.in)
 │   └── 06_puneeducation_findings.md       # puneeducation.in — WP security assessment
@@ -64,7 +63,6 @@ pune-police-security-research/
 |---|--------|--------|----------------|--------------|
 | 1 | `reports/01_pune_police_report.md` | punepolice.gov.in | High → Low | Directory listing PII, CORS misconfig, supply-chain JS, Laravel admin, weak headers |
 | 2 | `reports/02_pune_cybercrime_report.md` | admin.punepolice.gov.in | Medium → Low | No rate limiting, debug mode, unauthenticated API token, CORS `*`, SMS pumping, cPanel/WHM exposure |
-| 3 | `reports/03_pvgcoet_vuln_report.txt` | pvgcoet.ac.in | Critical → Medium | Google Sitemap Generator CVE-2021-29483/29484, outdated Quiz Master Next, Tabs Responsive, Education Base theme |
 | 4 | `reports/04_session_summary.txt` | N/A | Info | Session methodology, tools used, RAT implementation notes |
 | 5 | `reports/05_spa_findings.md` | punepolice.gov.in (React SPA) | Medium → Low | DOM XSS sinks (dangerouslySetInnerHTML), stored XSS, supply-chain XSS, hardcoded Google Maps key, OTP logic flaws |
 | 6 | `reports/06_puneeducation_findings.md` | puneeducation.in | Medium → Low | User enumeration via REST API, anonymous comment XSS surface, version disclosure, custom REST namespace |
@@ -216,7 +214,6 @@ ffuf -u https://testadmin.punepolice.gov.in/FUZZ -w wordlist.txt -t 30 -mc 200,2
 6. **DOM XSS** — `dangerouslySetInnerHTML` sinks with unsanitized complaint data in React SPA
 7. **Weak Headers** — Invalid `X-Frame-Options`, missing CSP, cookies without Secure/HttpOnly
 8. **Exposed Control Plane** — cPanel (2083) and WHM (2087) internet-facing on admin host
-9. **WordPress Vulnerabilities** — Google Sitemap Generator CVE-2021-29483/29484 (arbitrary file read/write → RCE)
 
 ---
 

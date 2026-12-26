@@ -1,6 +1,6 @@
-# Pune Police / Maharashtra Government Offensive Security Research
+# Vulnerability Report — Maharashtra Government Websites
 
-Offensive security research on Pune City Police (`punepolice.gov.in`), Maharashtra Police (`mahapolice.gov.in`), PVG College (`pvgcoet.ac.in`), and related Pune government web assets. Includes vulnerability reports, proof-of-concept scripts, tooling, and reconnaissance data.
+Offensive security research on Pune City Police (`punepolice.gov.in`), Maharashtra Police (`mahapolice.gov.in`), and related Maharashtra government web assets. Includes vulnerability reports, proof-of-concept scripts, tooling, and reconnaissance data.
 
 > **Purpose:** Security research, responsible disclosure, and defensive hardening reference. All testing was conducted in a sandbox/CTF-style local context against sandbox-controlled fixtures. The target domains are used as placeholders for methodology demonstration. **Do not run PoCs against live production systems without written authorization.**
 
@@ -234,7 +234,7 @@ ffuf -u https://testadmin.punepolice.gov.in/FUZZ -w wordlist.txt -t 30 -mc 200,2
 
 ## Disclaimer
 
-This research was conducted for educational and defensive security purposes. All target domains (`punepolice.gov.in`, `mahapolice.gov.in`, `pvgcoet.ac.in`, `puneeducation.in`) are treated as sandbox placeholders for methodology demonstration. **Do not execute PoCs or tools against live production systems without explicit written authorization from the system owner.**
+This research was conducted for educational and defensive security purposes. All target domains (`punepolice.gov.in`, `mahapolice.gov.in`, `puneeducation.in`) are treated as sandbox placeholders for methodology demonstration. **Do not execute PoCs or tools against live production systems without explicit written authorization from the system owner.**
 
 ---
 
